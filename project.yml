@@ -1,0 +1,104 @@
+name: Ember
+options:
+  deploymentTarget:
+    macOS: "14.2"
+    iOS: "17.0"
+  createIntermediateGroups: true
+packages:
+  EmberCore:
+    path: EmberCore
+  RelayKit:
+    path: RelayKit
+targets:
+  Ember:
+    type: application
+    platform: macOS
+    sources: [Ember, Shared]
+    configFiles:
+      Debug: Config/Shared.xcconfig
+      Release: Config/Shared.xcconfig
+    dependencies:
+      - package: EmberCore
+      - package: RelayKit
+    info:
+      path: Ember/Info.plist
+      properties:
+        CFBundleDisplayName: Ember
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSLocalNetworkUsageDescription: Ember looks for TVs on your network and talks to them to control them.
+        NSBonjourServices: [_ember._tcp]
+        NSAudioCaptureUsageDescription: Ember sends your Mac's sound to the TV when you choose TV speakers.
+        LSApplicationCategoryType: public.app-category.utilities
+        NSHumanReadableCopyright: "MIT License. See LICENSE."
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+  EmberPhone:
+    type: application
+    platform: iOS
+    sources:
+      - path: EmberPhone
+        excludes: [PrivacyInfo.xcprivacy]
+      - Shared
+      - path: EmberPhone/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      - path: Ember/Resources
+        buildPhase: resources
+    configFiles:
+      Debug: Config/Phone.xcconfig
+      Release: Config/Phone.xcconfig
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+    dependencies:
+      - package: EmberCore
+      - package: RelayKit
+      - target: EmberWatch
+    info:
+      path: EmberPhone/Info.plist
+      properties:
+        CFBundleDisplayName: Ember Remote
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {UIColorName: LaunchBackground}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSLocalNetworkUsageDescription: Ember Remote finds your TV on your Wi-Fi and talks to it to control it.
+        NSBonjourServices: [_ember._tcp]
+        NSPhotoLibraryAddUsageDescription: Ember saves screenshots and recordings of your TV to Photos.
+        NSHumanReadableCopyright: "MIT License. See LICENSE."
+  EmberWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: EmberWatch
+        excludes: [PrivacyInfo.xcprivacy]
+      - path: EmberWatch/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    configFiles:
+      Debug: Config/Watch.xcconfig
+      Release: Config/Watch.xcconfig
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+    dependencies:
+      - package: RelayKit
+    info:
+      path: EmberWatch/Info.plist
+      properties:
+        CFBundleDisplayName: Ember Remote
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: org.ember-tv.EmberPhone
+        WKRunsIndependentlyOfCompanionApp: true
+        ITSAppUsesNonExemptEncryption: false
+        NSLocalNetworkUsageDescription: Ember Remote can talk to an Ember Relay on your Wi-Fi, if you set one up.
+        NSHumanReadableCopyright: "MIT License. See LICENSE."

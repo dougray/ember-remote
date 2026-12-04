@@ -1,0 +1,13 @@
+MACOSX_DEPLOYMENT_TARGET = 14.2
+PRODUCT_BUNDLE_IDENTIFIER = org.ember-tv.Ember
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+ENABLE_APP_SANDBOX = NO
+ENABLE_HARDENED_RUNTIME = YES
+SWIFT_VERSION = 6.0
+
+// Signing team and other personal settings. Gitignored; copy the .example.
+#include? "Local.xcconfig"

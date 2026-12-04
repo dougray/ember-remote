@@ -1,0 +1,3 @@
+    mResumedActivity: ActivityRecord{2306011 u0 com.amazon.tv.parentalcontrols/.PINManagementActivity t3321}
+  ResumedActivity: ActivityRecord{2306011 u0 com.amazon.tv.parentalcontrols/.PINManagementActivity t3321}
+  mCurrentFocus=Window{cfa328b u0 com.amazon.tv.parentalcontrols/com.amazon.tv.parentalcontrols.PINManagementActivity}

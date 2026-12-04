@@ -1,0 +1,7 @@
+ACCESSIBILITY MANAGER (dumpsys accessibility)
+
+User state[attributes:{id=0, currentUser=true, touchExplorationEnabled=false, displayMagnificationEnabled=false}
+           services:{}]
+     Bound services:{}
+     Enabled services:{{org.embertv.home/org.embertv.home.HomeGuardService}}
+     Binding services:{}

@@ -1,0 +1,11 @@
+WATCHOS_DEPLOYMENT_TARGET = 10.0
+PRODUCT_BUNDLE_IDENTIFIER = org.ember-tv.EmberPhone.watchkitapp
+MARKETING_VERSION = 1.0.0
+CURRENT_PROJECT_VERSION = 1
+CODE_SIGN_STYLE = Automatic
+DEVELOPMENT_TEAM =
+TARGETED_DEVICE_FAMILY = 4
+SWIFT_VERSION = 6.0
+
+// Signing team and other personal settings. Gitignored; copy the .example.
+#include? "Local.xcconfig"

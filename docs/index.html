@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ember Remote</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<nav><a href="index.html">Ember Remote</a><a href="support.html">Help</a><a href="privacy.html">Privacy</a><a href="#" class="repo">Source code</a></nav>
+<h1>Ember Remote</h1>
+<p class="lead">A free, open-source remote for your Fire TV, on iPhone and Apple Watch.</p>
+<div class="card">No ads. No accounts. No tracking. Ember Remote talks straight to your TV over your own Wi-Fi.</div>
+<h2>What it does</h2>
+<ul>
+<li>A remote with d-pad, playback and volume.</li>
+<li>Your apps with their real names and artwork, one tap to open.</li>
+<li>Type to the TV instead of pecking at an on-screen keyboard.</li>
+<li>A live view of the TV's screen, with screenshots and recordings.</li>
+<li><strong>Ember Home</strong>: an ad-free home screen for the TV that you set up from your phone, with an optional kids profile.</li>
+<li>An Apple Watch app: play/pause, volume on the Digital Crown, arrows, Back, Home, power and your pinned apps.</li>
+</ul>
+<h2>Get started</h2>
+<p>See <a href="support.html">Help</a> for the four setup steps.</p>
+<footer>Ember Remote is free and open source (MIT). Not affiliated with Amazon or Apple. &ldquo;Fire TV&rdquo; is a trademark of Amazon.com, Inc.</footer>
+<script>
+// Links to this project's GitHub page, worked out from where the page is served
+// (owner.github.io/repo/), so no account name is written into the source.
+(function () {
+  var owner = location.hostname.split(".")[0], repo = location.pathname.split("/")[1];
+  if (!location.hostname.endsWith("github.io") || !repo) return;
+  var base = "https://github.com/" + owner + "/" + repo;
+  document.querySelectorAll("a.repo").forEach(function (a) { a.href = base; });
+  document.querySelectorAll("a.issues").forEach(function (a) { a.href = base + "/issues"; });
+})();
+</script>
+</main>
+</body>
+</html>

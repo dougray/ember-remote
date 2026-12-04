@@ -1,0 +1,15 @@
+plugins { id 'application' }
+dependencies {
+    implementation project(':adb')
+    implementation 'com.google.code.gson:gson:2.11.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation testFixtures(project(':adb'))
+}
+application { mainClass = 'org.embertv.relay.Main' }
+
+// Hand-run fake TV for simulator checks: ./gradlew :server:fakeTv -Pdata=/path/to/relay/data
+tasks.register('fakeTv', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'org.embertv.relay.DevFakeTv'
+    args = [project.findProperty('data') ?: '/tmp/relay-dev']
+}

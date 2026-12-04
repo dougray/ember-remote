@@ -1,0 +1,2 @@
+    mResumedActivity: ActivityRecord{4a1b2c3 u0 com.plexapp.android/com.plexapp.plex.activities.SplashActivity t1234}
+  ResumedActivity: ActivityRecord{4a1b2c3 u0 com.plexapp.android/com.plexapp.plex.activities.SplashActivity t1234}

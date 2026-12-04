@@ -1,0 +1,12 @@
+add device 1: /dev/input/event5
+  bus:      0005
+  name:     "Amazon Fire TV Remote"
+  events:
+    KEY (0001): KEY_ESC KEY_UP KEY_LEFT
+add device 2: /dev/input/event4
+  bus:      0006
+  name:     "amzkeyboard"
+  events:
+    KEY (0001): KEY_UP KEY_DOWN KEY_SELECT
+add device 3: /dev/input/event1
+  name:     "MTK TV KEYPAD"

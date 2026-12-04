@@ -1,0 +1,1 @@
+{"apps":[{"label":"Plex","package":"org.example.plex"},{"label":"Tube","package":"org.example.tube"},{"label":"Gone App","package":"org.example.gone"}],"games":[{"label":"A Game","package":"org.example.game"}],"kids":false,"profiles":[{"id":0,"name":"Owner"}],"version":1}

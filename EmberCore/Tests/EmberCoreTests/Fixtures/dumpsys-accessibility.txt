@@ -1,0 +1,7 @@
+ACCESSIBILITY MANAGER (dumpsys accessibility)
+
+User state[attributes:{id=0, currentUser=true, touchExplorationEnabled=false, displayMagnificationEnabled=false}
+           services:{Service[label=Ember Home, feedbackType[FEEDBACK_GENERIC], capabilities=8, eventTypes=TYPE_WINDOW_STATE_CHANGED, notificationTimeout=0]}]
+     Bound services:{Service[label=Ember Home, feedbackType[FEEDBACK_GENERIC], capabilities=8, eventTypes=TYPE_WINDOW_STATE_CHANGED, notificationTimeout=0]}
+     Enabled services:{{org.embertv.home/org.embertv.home.HomeGuardService}}
+     Binding services:{}

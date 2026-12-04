@@ -1,0 +1,13 @@
+services:
+  ember-relay:
+    build: .
+    image: ember-relay:local
+    container_name: ember-relay
+    restart: unless-stopped
+    ports:
+      - "47810:47810"
+    volumes:
+      - ./data:/data
+    labels:
+      # Built locally, so there's nothing for an auto-updater to pull.
+      - com.centurylinklabs.watchtower.enable=false

@@ -1,0 +1,5 @@
+package: name='org.example.skycourier' versionCode='1' versionName='1.0'
+application-label:'Sky Courier'
+application-icon-160:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-640:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application: label='Sky Courier' icon='res/mipmap-anydpi-v26/ic_launcher.xml' banner='res/drawable-xhdpi-v4/tv_banner.png'

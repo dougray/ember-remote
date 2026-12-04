@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ember Home</string>
+    <string name="guard_description">Opens Ember Home instead of Amazon\'s home screen. Ember Home doesn\'t read what\'s on screen; it only checks which screen is showing.</string>
+</resources>

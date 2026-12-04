@@ -1,0 +1,10 @@
+pluginManagement {
+    repositories { google(); mavenCentral() }
+}
+dependencyResolutionManagement {
+    repositories { google(); mavenCentral() }
+}
+rootProject.name = "EmberLink"
+include ':app'
+include ':adb'
+project(':adb').projectDir = file('../relay/adb')

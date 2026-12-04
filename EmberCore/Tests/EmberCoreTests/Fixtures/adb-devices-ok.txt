@@ -1,0 +1,4 @@
+List of devices attached
+192.0.2.10:5555	device
+192.0.2.99:5555	device
+

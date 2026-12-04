@@ -1,0 +1,7 @@
+subprojects {
+    repositories { mavenCentral() }
+    plugins.withType(JavaPlugin).configureEach {
+        java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }
+    }
+    tasks.withType(Test).configureEach { testLogging { events 'failed'; exceptionFormat 'full' } }
+}
