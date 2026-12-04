@@ -35,6 +35,20 @@ d=$(fresh homeip); echo "server 192.$((84 * 2)).1.5" > "$d/notes.txt"   # built 
 (cd "$d" && git -c core.hooksPath=/dev/null add notes.txt && git -c core.hooksPath=/dev/null -c user.name=t -c user.email=t@example.com commit -q -m ip)
 if run "$d" homeip; then bad "export refuses home IP"; else ok "export refuses home IP"; fi
 
+# A destination inside the source repo would have its files replaced: refuse, and leave the repo alone.
+d=$(fresh inside)
+if (cd "$d" && sh tools/export-public.sh "$d/sub") >/dev/null 2>&1 || [ ! -f "$d/README.md" ] || [ ! -f "$d/private/denylist.txt" ]; then
+  bad "export refuses destination inside repo"
+else
+  ok "export refuses destination inside repo"
+fi
+d=$(fresh itself)
+if (cd "$d" && sh tools/export-public.sh "$d") >/dev/null 2>&1 || [ ! -f "$d/README.md" ]; then
+  bad "export refuses the repo itself"
+else
+  ok "export refuses the repo itself"
+fi
+
 d=$(fresh clean)
 if run "$d" clean && [ -d "$SCRATCH/out-clean/.git" ] && [ ! -e "$SCRATCH/out-clean/private" ] \
    && [ ! -e "$SCRATCH/out-clean/.superpowers" ] && [ -f "$SCRATCH/out-clean/README.md" ]; then

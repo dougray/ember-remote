@@ -51,31 +51,24 @@ public final class WCTransport: NSObject, BridgeTransport, WCSessionDelegate, @u
     }
 
     /// Everything, including reading the session's state (which can stall
-    /// while activation is pending), runs inside the timeout, so a stuck
-    /// link always ends in phoneUnreachable.
+    /// while activation is pending), runs inside the timeout, and a message
+    /// the phone never answers can't hold the watch past it.
     public func send(_ message: [String: Any], timeout: Double) async throws -> [String: Any] {
         let m = Reply(message)
-        return try await withThrowingTaskGroup(of: Reply.self) { group in
-            group.addTask {
+        let reply: Reply = try await firstCallback(timeout: timeout) { done in
+            Task {
                 for _ in 0..<10 where WCSession.default.activationState != .activated {
-                    try await Task.sleep(for: .milliseconds(100))
+                    try? await Task.sleep(for: .milliseconds(100))
                 }
                 guard WCSession.default.activationState == .activated, WCSession.default.isReachable else {
-                    throw RelayError.phoneUnreachable
+                    done(.failure(RelayError.phoneUnreachable))
+                    return
                 }
-                return try await withCheckedThrowingContinuation { (c: CheckedContinuation<Reply, Error>) in
-                    WCSession.default.sendMessage(m.value, replyHandler: { c.resume(returning: Reply($0)) },
-                                                  errorHandler: { _ in c.resume(throwing: RelayError.phoneUnreachable) })
-                }
+                WCSession.default.sendMessage(m.value, replyHandler: { done(.success(Reply($0))) },
+                                              errorHandler: { _ in done(.failure(RelayError.phoneUnreachable)) })
             }
-            group.addTask {
-                try await Task.sleep(for: .seconds(timeout))
-                throw RelayError.phoneUnreachable
-            }
-            let first = try await group.next()!
-            group.cancelAll()
-            return first.value
         }
+        return reply.value
     }
 
     private struct Reply: @unchecked Sendable {

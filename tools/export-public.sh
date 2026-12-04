@@ -17,6 +17,18 @@ MESSAGE=${2:-"Ember Remote $VERSION"}
 
 die() { echo "export-public: $*" >&2; exit 1; }
 
+# The export replaces everything in DEST but .git, so DEST must never be
+# this repo or a folder inside it.
+abspath() {
+  if [ -d "$1" ]; then (cd "$1" && pwd -P)
+  else p=$(dirname "$1"); [ -d "$p" ] || p=$(mkdir -p "$p" && echo "$p"); echo "$(cd "$p" && pwd -P)/$(basename "$1")"; fi
+}
+SRC_REAL=$(pwd -P)
+DEST_REAL=$(abspath "$DEST")
+case "$DEST_REAL/" in
+  "$SRC_REAL/"*) die "destination $DEST is inside this repository; choose a folder outside it" ;;
+esac
+
 [ -z "$(git status --porcelain)" ] || die "commit or stash your changes first"
 [ -f private/denylist.txt ] || die "private/denylist.txt is missing; refusing to export without the personal-string check"
 command -v gitleaks >/dev/null || die "gitleaks not installed (brew install gitleaks)"

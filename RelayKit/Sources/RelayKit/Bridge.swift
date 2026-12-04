@@ -56,20 +56,24 @@ enum BridgeOutcome: Sendable {
 }
 
 /// The iPhone's side: answers the watch using the phone's own TV connection.
-/// Sends run one at a time. A send still waiting when its time is up is
-/// dropped, never sent late (the watch already showed an error).
+/// Sends run one at a time. A send still waiting after `waitMs` is dropped,
+/// never sent late; one still running after `runMs` is answered "Can't
+/// reach" so the watch hears back before its own 5 s timeout
+/// (waitMs + runMs stays under it).
 public actor BridgeServer {
     nonisolated private let tvs: @Sendable () async -> [RelayTV]
     private let send: @Sendable (RelayCommand, String, String?) async throws -> Void
     private let waitMs: Int
+    private let runMs: Int
     private var tail: Task<Void, Never>?
 
     public init(tvs: @escaping @Sendable () async -> [RelayTV],
                 send: @escaping @Sendable (RelayCommand, String, String?) async throws -> Void,
-                waitMs: Int = 2000) {
+                waitMs: Int = 1500, runMs: Int = 3000) {
         self.tvs = tvs
         self.send = send
         self.waitMs = waitMs
+        self.runMs = runMs
     }
 
     /// Nonisolated so the dictionaries never cross into the actor: the
@@ -98,18 +102,27 @@ public actor BridgeServer {
         let unreachable = BridgeOutcome.error("tvUnreachable", "Can't reach \(tv.name). Is it on?")
         let previous = tail
         let send = self.send
+        let runMs = self.runMs
         let tvId = tv.id
         let job = Task<BridgeOutcome, Never> {
             await previous?.value
             guard ContinuousClock.now < deadline else { return unreachable }
             do {
-                try await send(command, tvId, package)
-                return .ok
-            } catch let e as RelayError {
-                if case .tvUnreachable(let line) = e { return .error("tvUnreachable", line) }
-                return .error("phone", e.message)
+                return try await firstCallback(timeout: Double(runMs) / 1000) { (done: @escaping @Sendable (Result<BridgeOutcome, Error>) -> Void) in
+                    Task {
+                        do {
+                            try await send(command, tvId, package)
+                            done(.success(.ok))
+                        } catch let e as RelayError {
+                            if case .tvUnreachable(let line) = e { done(.success(.error("tvUnreachable", line))) }
+                            else { done(.success(.error("phone", e.message))) }
+                        } catch {
+                            done(.success(unreachable))
+                        }
+                    }
+                }
             } catch {
-                return unreachable
+                return unreachable   // still running after runMs
             }
         }
         tail = Task { _ = await job.value }

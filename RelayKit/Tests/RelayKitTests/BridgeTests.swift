@@ -67,6 +67,17 @@ struct BridgeTests {
         #expect(await phone.sent.map(\.0) == [.up])
     }
 
+    /// A send that runs on and on (a TV slow to answer, a long app launch) still gets a reply in time.
+    @Test func hungSendRepliesUnreachableInTime() async {
+        let s = BridgeServer(tvs: { [Self.living] }, send: { _, _, _ in
+            await withCheckedContinuation { (_: CheckedContinuation<Void, Never>) in }   // never returns
+        }, waitMs: 2000, runMs: 300)
+        let start = ContinuousClock.now
+        let reply = await s.handle(BridgeMessage.sendRequest(.up, tv: "t1", package: nil))
+        #expect(BridgeMessage.decodeError(reply) == .tvUnreachable("Can't reach Living room. Is it on?"))
+        #expect(ContinuousClock.now - start < .seconds(1))
+    }
+
     @Test func unknownOpIsError() async {
         let reply = await server(FakePhone()).handle(["op": "reboot"])
         #expect(BridgeMessage.decodeError(reply) != nil)

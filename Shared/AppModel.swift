@@ -114,7 +114,8 @@ final class AppModel {
     #if os(iOS)
     /// What the watch sees: the connected TV and its apps (pinned ones, or
     /// the first 12). Empty when no TV is connected.
-    func bridgeTVs() -> [RelayTV] {
+    func bridgeTVs() async -> [RelayTV] {
+        await awaitConnection()
         guard let current, isConnected else { return [] }
         let pinned = settings.pinnedApps
         let chosen = pinned.isEmpty ? Array(apps.prefix(12)) : apps.filter { pinned.contains($0.id) }
@@ -124,6 +125,7 @@ final class AppModel {
 
     /// Runs a watch command on the connected TV. Throws so the watch can say why.
     func bridgeSend(_ command: RelayCommand, package: String?) async throws {
+        await awaitConnection()
         guard let current, let remote, isConnected else { throw RelayError.noTV }
         do {
             switch command {
@@ -131,7 +133,9 @@ final class AppModel {
             case .openApp:
                 guard let package else { throw RelayError.forbidden }
                 let catalog = AppCatalog(client: client, address: current.address)
-                _ = try await SafeLauncher(client: client, address: current.address, catalog: catalog).launch(package)
+                // Short settle: the watch hears back fast, and the app keeps opening on the TV.
+                _ = try await SafeLauncher(client: client, address: current.address, catalog: catalog,
+                                           settleTimeout: 0.5).launch(package)
             default:
                 guard let key = Self.remoteKey(for: command) else { throw RelayError.forbidden }
                 try await remote.press(key)
@@ -142,6 +146,15 @@ final class AppModel {
             throw RelayError.tvUnreachable("Can't reach \(current.name). Is it on?")
         }
     }
+
+    /// When the watch wakes this app from closed, the TV connection is still
+    /// being made: wait for it briefly instead of telling the watch there's no TV.
+    func awaitConnection(_ seconds: Double = 2.5) async {
+        guard current != nil, !isConnected else { return }
+        _ = await waitUntil(timeout: seconds) { await MainActor.run { self.isConnected || !self.connectionPending } }
+    }
+
+    private var connectionPending: Bool { pairing == nil || pairing == .connecting }
 
     nonisolated static func remoteKey(for command: RelayCommand) -> RemoteKey? {
         switch command {
