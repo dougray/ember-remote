@@ -88,13 +88,37 @@ import Testing
         fake.always(shell("pm install-existing --user 10 org.embertv.home"), "Package org.embertv.home installed for user: 10\n")
         fake.always(shell("pm grant --user 0 org.embertv.home android.permission.WRITE_SECURE_SETTINGS"))
         fake.always(shell("pm grant --user 10 org.embertv.home android.permission.WRITE_SECURE_SETTINGS"))
+        fake.always(shell("settings --user 0 get secure enabled_accessibility_services"), "null\n")
+        fake.always(shell("settings --user 10 get secure enabled_accessibility_services"), "null\n")
         try await installer(fake).install(apk: URL(fileURLWithPath: "/tmp/EmberHome.apk"), users: [owner, kid])
         #expect(fake.calls.map { $0.joined(separator: " ") } == [
+            "-s 192.0.2.10:5555 shell settings --user 0 get secure enabled_accessibility_services",
+            "-s 192.0.2.10:5555 shell settings --user 10 get secure enabled_accessibility_services",
             "-s 192.0.2.10:5555 install -r /tmp/EmberHome.apk",
             "-s 192.0.2.10:5555 shell pm install-existing --user 10 org.embertv.home",
             "-s 192.0.2.10:5555 shell pm grant --user 0 org.embertv.home android.permission.WRITE_SECURE_SETTINGS",
             "-s 192.0.2.10:5555 shell pm grant --user 10 org.embertv.home android.permission.WRITE_SECURE_SETTINGS",
         ])
+    }
+
+    /// Updating Ember Home makes Fire OS drop its takeover service. Where it was
+    /// on, the update turns it back on, so Home still opens Ember Home.
+    @Test func updateTurnsTakeoverBackOn() async throws {
+        let fake = FakeADBRunner()
+        let svc = "org.embertv.home/org.embertv.home.HomeGuardService"
+        fake.always(["-s", "192.0.2.10:5555", "install", "-r", "/tmp/EmberHome.apk"], "Success\n")
+        fake.always(shell("pm grant --user 0 org.embertv.home android.permission.WRITE_SECURE_SETTINGS"))
+        fake.always(shell("settings --user 0 get secure enabled_accessibility_services"), "\(svc)\n")
+        fake.always(shell("settings --user 0 delete secure enabled_accessibility_services"))
+        fake.always(shell("settings --user 0 put secure enabled_accessibility_services '\(svc)'"))
+        fake.always(shell("settings --user 0 put secure accessibility_enabled 1"))
+        try await installer(fake).install(apk: URL(fileURLWithPath: "/tmp/EmberHome.apk"), users: [owner])
+        let calls = fake.calls.map { $0.joined(separator: " ") }
+        let off = calls.firstIndex(of: "-s 192.0.2.10:5555 shell settings --user 0 delete secure enabled_accessibility_services")
+        let on = calls.firstIndex(of: "-s 192.0.2.10:5555 shell settings --user 0 put secure enabled_accessibility_services '\(svc)'")
+        let installed = calls.firstIndex(of: "-s 192.0.2.10:5555 install -r /tmp/EmberHome.apk")
+        #expect(installed != nil && off != nil && on != nil)
+        if let installed, let off, let on { #expect(installed < off && off < on) }
     }
 
     /// The grant only lets Ember Home repair its own takeover; a TV that

@@ -78,6 +78,14 @@ struct BridgeTests {
         #expect(ContinuousClock.now - start < .seconds(1))
     }
 
+    /// App artwork for the watch's tiles, small enough for one WatchConnectivity message.
+    @Test func artRoundTrips() async throws {
+        let png = Data([0x89, 0x50, 0x4E, 0x47])
+        let s = BridgeServer(tvs: { [Self.living] }, send: { _, _, _ in }, art: { pkg in pkg == "com.plexapp.android" ? png : nil })
+        #expect(BridgeMessage.decodeArt(await s.handle(BridgeMessage.artRequest("com.plexapp.android"))) == png)
+        #expect(BridgeMessage.decodeArt(await s.handle(BridgeMessage.artRequest("com.example.none"))) == nil)
+    }
+
     @Test func unknownOpIsError() async {
         let reply = await server(FakePhone()).handle(["op": "reboot"])
         #expect(BridgeMessage.decodeError(reply) != nil)

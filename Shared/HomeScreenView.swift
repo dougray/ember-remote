@@ -118,20 +118,15 @@ struct HomeScreenView: View {
                 Text("A clean home screen for the TV, with no ads. Press Home on the remote to see it.")
                     .foregroundStyle(Theme.ashDim)
                 if home.users.count > 1 {
-                    Picker("Profile", selection: $home.selected) {
-                        ForEach(home.users, id: \.id) { u in Text(u.id == 0 ? "Main" : u.name).tag(u.id) }
-                    }
-                    .pickerStyle(.segmented)
+                    EmberSegmented(selection: $home.selected,
+                                   options: home.users.map { ($0.id, $0.id == 0 ? "Main" : $0.name) })
                     .frame(maxWidth: 260)
                 }
                 takeoverRow
-                Picker("Colour", selection: Binding(
+                EmberSegmented(selection: Binding(
                     get: { home.config.accent ?? "red" },
-                    set: { v in var c = home.config; c.accent = v == "red" ? nil : v; home.config = c })) {
-                    Text("Red").tag("red")
-                    Text("Blue").tag("blue")
-                }
-                .pickerStyle(.segmented)
+                    set: { v in var c = home.config; c.accent = v == "red" ? nil : v; home.config = c }),
+                    options: [("red", "Red"), ("blue", "Blue")])
                 .frame(maxWidth: 200)
                 list("TV apps", keyPath: \.apps, target: .apps)
                 list("Games", keyPath: \.games, target: .games)
@@ -139,6 +134,7 @@ struct HomeScreenView: View {
                     Toggle("Kids profile (PIN to leave)", isOn: Binding(
                         get: { home.isKids },
                         set: { on in var c = home.config; c.kids = on; home.config = c }))
+                        .tint(Theme.ember)
                 }
                 if home.isKids {
                     Text("The kids profile shows only these apps, and only if they're installed for it. No inputs, settings or other apps.")

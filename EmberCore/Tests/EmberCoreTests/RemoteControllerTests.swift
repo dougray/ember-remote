@@ -13,6 +13,44 @@ import Testing
         #expect(fake.calls.last == shell("input keyevent 3"))
     }
 
+    /// Fire TV's main Settings screen, opened directly: the generic settings
+    /// request bounces through Amazon's home screen, which Ember Home takes over.
+    @Test func openSettingsOpensFireTVSettingsDirectly() async throws {
+        let fake = FakeADBRunner()
+        fake.always(shell("am start -n com.amazon.tv.launcher/.ui.MainSettingsActivity"),
+                    "Starting: Intent { cmp=com.amazon.tv.launcher/.ui.MainSettingsActivity }\n")
+        try await RemoteController(client: ADBClient(runner: fake), address: tv).openSettings()
+        #expect(fake.calls == [shell("am start -n com.amazon.tv.launcher/.ui.MainSettingsActivity")])
+    }
+
+    /// A TV without that screen gets the generic request instead.
+    @Test func openSettingsFallsBackOnOtherTVs() async throws {
+        let fake = FakeADBRunner()
+        fake.always(shell("am start -n com.amazon.tv.launcher/.ui.MainSettingsActivity"),
+                    "Starting: Intent { cmp=com.amazon.tv.launcher/.ui.MainSettingsActivity }\nError type 3\nError: Activity class {com.amazon.tv.launcher/com.amazon.tv.launcher.ui.MainSettingsActivity} does not exist.\n")
+        fake.always(shell("am start -a android.settings.SETTINGS"), "Starting: Intent { act=android.settings.SETTINGS }\n")
+        try await RemoteController(client: ADBClient(runner: fake), address: tv).openSettings()
+        #expect(fake.calls.last == shell("am start -a android.settings.SETTINGS"))
+    }
+
+    /// Power: Sleep when the TV is awake, Wake when it isn't (the toggle key
+    /// didn't reliably turn this TV back on).
+    @Test func powerSleepsAnAwakeTV() async throws {
+        let fake = FakeADBRunner()
+        fake.always(shell("dumpsys power | grep -m1 mWakefulness"), "  mWakefulness=Awake\n")
+        fake.always(shell("input keyevent 223"))
+        try await RemoteController(client: ADBClient(runner: fake), address: tv).power()
+        #expect(fake.calls.last == shell("input keyevent 223"))
+    }
+
+    @Test func powerWakesASleepingTV() async throws {
+        let fake = FakeADBRunner()
+        fake.always(shell("dumpsys power | grep -m1 mWakefulness"), "  mWakefulness=Asleep\n")
+        fake.always(shell("input keyevent 224"))
+        try await RemoteController(client: ADBClient(runner: fake), address: tv).power()
+        #expect(fake.calls.last == shell("input keyevent 224"))
+    }
+
     @Test func typeChunksLongText() async throws {
         let fake = FakeADBRunner()
         let text = String(repeating: "a", count: 250)

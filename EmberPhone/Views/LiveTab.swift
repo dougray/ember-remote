@@ -65,10 +65,9 @@ struct LiveTab: View {
                 Button("Screenshot", systemImage: "camera", action: screenshot)
                 Button(recorder == nil ? "Record" : "Stop", systemImage: recorder == nil ? "record.circle" : "stop.circle.fill",
                        action: toggleRecording)
-                    .foregroundStyle(recorder == nil ? Theme.ash : Theme.core)
                     .disabled(!receiving)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(EmberActionStyle())
             if let saved { Text(saved).font(.caption).foregroundStyle(Theme.ashDim) }
             Text("Netflix, Prime Video and other protected apps show black here. That's the app's copy protection, not Ember.")
                 .font(.caption)
@@ -168,7 +167,7 @@ struct LiveTab: View {
 /// Adding to Photos only: Ember never reads the library.
 enum Photos {
     struct Denied: LocalizedError {
-        var errorDescription: String? { "Ember can't add to Photos. Allow it in Settings → Ember → Photos." }
+        var errorDescription: String? { "Ember Remote can't add to Photos. Allow it in Settings → Ember Remote → Photos." }
     }
 
     static func save(_ fill: @escaping @Sendable (PHAssetCreationRequest) -> Void) async throws {

@@ -26,6 +26,10 @@ public struct PhoneCalls: RelayCalls {
         }
     }
 
+    public func art(package: String) async -> Data? {
+        BridgeMessage.decodeArt((try? await call(BridgeMessage.artRequest(package))) ?? [:])
+    }
+
     private func call(_ message: [String: Any]) async throws -> [String: Any] {
         do {
             return try await transport.send(message, timeout: timeout)
@@ -43,6 +47,25 @@ import WatchConnectivity
 /// WatchConnectivity to the paired iPhone. A message wakes the iPhone app
 /// in the background if it isn't running.
 public final class WCTransport: NSObject, BridgeTransport, WCSessionDelegate, @unchecked Sendable {
+    private let setupLock = NSLock()
+    private var setupHandler: (@Sendable (WatchSetup) -> Void)?
+    private var pendingSetup: WatchSetup?
+
+    /// Relay setup sent from the iPhone (see WatchSetup). Setup that arrived
+    /// before anyone was listening (the app launched to receive it) is
+    /// handed over as soon as a handler is set.
+    public var onSetup: (@Sendable (WatchSetup) -> Void)? {
+        get { setupLock.withLock { setupHandler } }
+        set {
+            let pending: WatchSetup? = setupLock.withLock {
+                setupHandler = newValue
+                defer { pendingSetup = nil }
+                return newValue == nil ? nil : pendingSetup
+            }
+            if let pending, let newValue { newValue(pending) }
+        }
+    }
+
     public override init() {
         super.init()
         guard WCSession.isSupported() else { return }
@@ -77,5 +100,14 @@ public final class WCTransport: NSObject, BridgeTransport, WCSessionDelegate, @u
     }
 
     public func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {}
+
+    public func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        guard let setup = WatchSetup.decode(userInfo) else { return }
+        let handler: (@Sendable (WatchSetup) -> Void)? = setupLock.withLock {
+            if setupHandler == nil { pendingSetup = setup }
+            return setupHandler
+        }
+        handler?(setup)
+    }
 }
 #endif

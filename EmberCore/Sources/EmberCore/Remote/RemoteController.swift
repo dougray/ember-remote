@@ -38,9 +38,21 @@ public struct RemoteController: Sendable {
         _ = try await client.shell(address, "input keyevent \(k.keycode)")
     }
 
-    /// Toggles the TV's power, the same as the remote's power button.
+    /// Opens Fire TV's main Settings screen. Directly, because the generic
+    /// settings request bounces through Amazon's home screen, which Ember
+    /// Home takes over. TVs without that screen get the generic request.
+    public func openSettings() async throws {
+        let out = try await client.shell(address, "am start -n com.amazon.tv.launcher/.ui.MainSettingsActivity")
+        if out.contains("Error") {
+            _ = try await client.shell(address, "am start -a android.settings.SETTINGS")
+        }
+    }
+
+    /// Power on or off: Sleep when the TV is awake, Wake otherwise. The
+    /// power toggle key didn't reliably turn a sleeping Fire TV back on.
     public func power() async throws {
-        _ = try await client.shell(address, "input keyevent 26")
+        let state = try await client.shell(address, "dumpsys power | grep -m1 mWakefulness")
+        _ = try await client.shell(address, "input keyevent \(state.contains("=Awake") ? 223 : 224)")
     }
 
     /// Types into whatever field has focus on the TV. Validates the whole

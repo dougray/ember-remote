@@ -33,9 +33,15 @@ public final class Links implements TvControls, Closeable {
         this.port = port;
     }
 
-    /** Refreshes every TV's apps now and every 10 minutes. */
+    /** Refreshes every TV's apps now and every 10 minutes, and keeps each
+     *  TV's connection fresh every 20 seconds. */
     public void startRefreshing() {
         refresher.scheduleWithFixedDelay(this::refreshAll, 0, 10, TimeUnit.MINUTES);
+        refresher.scheduleWithFixedDelay(this::keepAliveAll, 20, 20, TimeUnit.SECONDS);
+    }
+
+    void keepAliveAll() {
+        for (Tv tv : store.tvs()) link(tv.id()).ifPresent(TvLink::keepAlive);
     }
 
     void refreshAll() {

@@ -11,11 +11,16 @@ struct RemoteTab: View {
                 row([(.back, "arrow.uturn.backward", "Back"), (.home, "house", "Home"), (.menu, "line.3.horizontal", "Menu")])
                 row([(.rewind, "backward.fill", "Rewind"), (.playPause, "playpause.fill", "Play or pause"), (.fastForward, "forward.fill", "Fast-forward")])
                 row([(.volumeDown, "speaker.minus", "Volume down"), (.mute, "speaker.slash", "Mute"), (.volumeUp, "speaker.plus", "Volume up")])
-                row([(.sleep, "moon.zzz", "Sleep"), (.wake, "sun.max", "Wake")])
+                HStack(spacing: 30) {
+                    RemoteButton(key: .sleep, symbol: "moon.zzz", label: "Sleep", size: 60)
+                    RemoteButton(key: .wake, symbol: "sun.max", label: "Wake", size: 60)
+                    TVSettingsButton(size: 60)
+                }
                 TypeTextView()
             }
             .padding()
         }
+        .scrollDismissesKeyboard(.interactively)   // drag down to put the keyboard away
     }
 
     private func row(_ keys: [(RemoteKey, String, String)]) -> some View {

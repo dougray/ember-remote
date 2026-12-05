@@ -27,7 +27,7 @@ public final class TvLink implements TvControl, Closeable {
     static final String INPUT_DEVICES = "getevent -pl 2>/dev/null | grep -E '^add device|name:'; true";
     static final String HOME_JSON = "/storage/emulated/0/Android/data/org.embertv.home/files/home.json";
     static final String KEYBOARD = "amzkeyboard";
-    private static final int READ_TIMEOUT_MS = 1_500, SEND_WAIT_MS = 2_000, QUICK_ALLOW_MS = 500;
+    private static final int READ_TIMEOUT_MS = 1_500, SEND_WAIT_MS = 4_000, QUICK_ALLOW_MS = 500;
     private static final Logger LOG = Logger.getLogger(TvLink.class.getName());
 
     private final Tv tv;
@@ -89,6 +89,31 @@ public final class TvLink implements TvControl, Closeable {
         }
     }
 
+    /**
+     * Checks the connection and replaces it if it went stale (the TV slept
+     * or rebooted), so the next press doesn't pay for reconnecting. Run
+     * every 20 seconds by Links. Never throws; updates reachable().
+     */
+    public void keepAlive() {
+        try {
+            await(thread.submit(() -> {
+                boolean fresh = ensureConnected();
+                try {
+                    adb.shell("echo");
+                } catch (IOException e) {
+                    drop();
+                    if (fresh) throw e;
+                    ensureConnected();
+                    adb.shell("echo");
+                }
+                reachable = true;
+                return null;
+            }));
+        } catch (UnreachableException e) {
+            LOG.fine(() -> tv.id() + ": keep-alive found the TV unreachable");
+        }
+    }
+
     /** Connects, waiting up to a minute for someone to tap Allow on the TV. Runs in the background. */
     public void connectAllowingPrompt() {
         thread.submit(() -> {
@@ -144,7 +169,9 @@ public final class TvLink implements TvControl, Closeable {
 
     private void perform(Command c, String pkg) throws IOException {
         switch (c) {
-            case POWER -> adb.shell("input keyevent " + Keys.android(Command.POWER));
+            // Sleep when awake, Wake otherwise: the toggle didn't reliably turn the TV back on.
+            case POWER -> adb.shell("input keyevent "
+                    + (adb.shell("dumpsys power | grep -m1 mWakefulness").contains("=Awake") ? 223 : 224));
             case OPEN_APP -> openApp(pkg);
             default -> {
                 if (keys != null) {

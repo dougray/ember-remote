@@ -52,6 +52,10 @@ public struct HomeInstaller: Sendable {
     }
 
     public func install(apk: URL, users: [TVUser]) async throws {
+        // Updating an app makes Fire OS drop its accessibility service, so
+        // note where the takeover was on and turn it back on afterwards.
+        var wasOn: [TVUser] = []
+        for u in users where ((try? await services(u)) ?? []).contains(Self.service) { wasOn.append(u) }
         try await client.install(address, apk: apk)
         for u in users where u.id != 0 {
             _ = try await client.shell(address, "pm install-existing --user \(u.id) \(Self.package)")
@@ -61,6 +65,15 @@ public struct HomeInstaller: Sendable {
         for u in users {
             _ = try? await client.shell(address, "pm grant --user \(u.id) \(Self.package) android.permission.WRITE_SECURE_SETTINGS")
         }
+        for u in wasOn { try await rebindTakeover(user: u) }
+    }
+
+    /// Off and on again in the setting, which makes Fire OS bind the service afresh.
+    func rebindTakeover(user: TVUser) async throws {
+        let list = try await services(user)
+        try await setServices(list.filter { $0 != Self.service }, user: user)
+        try await setServices(list.contains(Self.service) ? list : list + [Self.service], user: user)
+        _ = try await client.shell(address, "settings --user \(user.id) put secure accessibility_enabled 1")
     }
 
     public func status(user: TVUser) async throws -> TakeoverStatus {

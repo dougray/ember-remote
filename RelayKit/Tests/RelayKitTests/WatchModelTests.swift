@@ -28,6 +28,7 @@ actor FakeCalls: RelayCalls {
     }
 
     func setFailure(_ e: RelayError?) { failure = e }
+    func art(package: String) async -> Data? { package == "com.plexapp.android" ? Data([1, 2, 3]) : nil }
     func setTvsFailure(_ e: RelayError?) { tvsFailure = e }
     func hold() { holdNext = true }
     func release() { gate?.resume(); gate = nil }
@@ -111,6 +112,14 @@ struct WatchModelTests {
         let m = WatchModel(calls: FakeCalls([]), defaults: defaults())
         await m.press(.up)
         #expect(m.errorLine == "Open Ember Remote on your iPhone and connect your TV.")
+    }
+
+    /// Tiles show the app's own artwork when the phone has it.
+    @Test func refreshLoadsAppArt() async {
+        let m = WatchModel(calls: FakeCalls([Self.living]), defaults: defaults())
+        await m.refresh()
+        await m.loadArt()
+        #expect(m.art["com.plexapp.android"] == Data([1, 2, 3]))
     }
 
     @Test func pickerHiddenWithOneTV() async {

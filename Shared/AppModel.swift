@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import EmberCore
 #if os(iOS)
+import ImageIO
 import RelayKit
 #endif
 
@@ -80,8 +81,14 @@ final class AppModel {
         guard pairing == .connected else { return }
         statusMessage = nil
         if !devices.contains(where: { $0.address == address }) {
-            let model = (try? await client.deviceModel(address)) ?? address.host
-            devices.append(SavedDevice(id: UUID(), name: model, address: address))
+            let name = (try? await client.deviceName(address)) ?? address.host
+            devices.append(SavedDevice(id: UUID(), name: name, address: address))
+            settings.devices = devices
+        } else if let i = devices.firstIndex(where: { $0.address == address }),
+                  let model = try? await client.deviceModel(address), devices[i].name == model,
+                  let name = try? await client.deviceName(address), name != model {
+            // Saved by an older version under its model code: use the TV's own name.
+            devices[i].name = name
             settings.devices = devices
         }
         select(devices.first { $0.address == address })
@@ -147,6 +154,23 @@ final class AppModel {
         }
     }
 
+    /// An app's red-and-black tile picture for the watch: a small JPEG, well
+    /// under a WatchConnectivity message's size limit. Nil when there's none yet.
+    func bridgeArt(_ package: String) -> Data? {
+        guard let image = art.images[package] else { return nil }
+        let width = 220, height = max(1, Int(Double(image.height) * 220 / Double(max(1, image.width))))
+        guard let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let small = ctx.makeImage() else { return nil }
+        let out = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(out, "public.jpeg" as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(dest, small, [kCGImageDestinationLossyCompressionQuality: 0.7] as CFDictionary)
+        return CGImageDestinationFinalize(dest) ? out as Data : nil
+    }
+
     /// When the watch wakes this app from closed, the TV connection is still
     /// being made: wait for it briefly instead of telling the watch there's no TV.
     func awaitConnection(_ seconds: Double = 2.5) async {
@@ -189,6 +213,11 @@ final class AppModel {
     func type(_ text: String) async {
         guard let remote else { return }
         await run { try await remote.type(text) }
+    }
+
+    func openTVSettings() async {
+        guard let remote else { return }
+        await run { try await remote.openSettings() }
     }
 
     func forceStop() async {

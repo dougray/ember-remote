@@ -10,6 +10,8 @@ public final class WatchModel: ObservableObject {
     @Published public private(set) var tvs: [RelayTV] = []
     @Published public private(set) var currentTV: RelayTV?
     @Published public private(set) var errorLine: String?
+    /// Tile pictures by package, when the iPhone has them.
+    @Published public private(set) var art: [String: Data] = [:]
 
     /// Crown volume: at most this many steps wait behind the one in flight.
     static let maxQueuedSteps = 5
@@ -52,6 +54,14 @@ public final class WatchModel: ObservableObject {
             currentTV = tvs.first { $0.id == saved } ?? tvs.first
         } catch {
             show(error)
+        }
+    }
+
+    /// Fetches tile pictures for the current TV's apps, one at a time, skipping ones already here.
+    public func loadArt() async {
+        guard let calls, let apps = currentTV?.apps else { return }
+        for app in apps where art[app.package] == nil {
+            if let data = await calls.art(package: app.package) { art[app.package] = data }
         }
     }
 

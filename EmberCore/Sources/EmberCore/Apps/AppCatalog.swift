@@ -12,6 +12,9 @@ public struct TVApp: Identifiable, Hashable, Codable, Sendable {
 }
 
 public struct AppCatalog: Sendable {
+    /// Fire TV's Settings, listed as an app; SafeLauncher opens it directly.
+    public static let settingsPackage = "com.amazon.tv.settings.v2"
+
     /// System apps worth showing in the launcher, with friendly names.
     /// Fire OS 7 has no cheap way to read an app's label over adb, so other
     /// apps show their package name.
@@ -19,7 +22,6 @@ public struct AppCatalog: Sendable {
         "com.amazon.avod": "Prime Video",
         "com.amazon.firetv.youtube": "YouTube",
         "com.amazon.cloud9": "Silk Browser",
-        "com.amazon.tv.settings.v2": "Settings",
         "com.netflix.ninja": "Netflix",
         "com.plexapp.android": "Plex",
         "com.disney.disneyplus": "Disney+",
@@ -43,6 +45,7 @@ public struct AppCatalog: Sendable {
         let curated = Self.knownLabels.keys.filter(all.contains)
         return Set(thirdParty + curated)
             .filter { !$0.contains(".overlay.") }  // resource overlays, not apps
+            .filter { !$0.hasPrefix("org.embertv.") }  // Ember's own helpers on the TV
             .map { TVApp(id: $0, label: Self.knownLabels[$0] ?? $0) }
             .sorted { $0.label.localizedCaseInsensitiveCompare($1.label) == .orderedAscending }
     }

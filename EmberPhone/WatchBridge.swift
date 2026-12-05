@@ -11,7 +11,8 @@ final class WatchBridge: NSObject, WCSessionDelegate, @unchecked Sendable {
     init(model: AppModel) {
         server = BridgeServer(
             tvs: { await model.bridgeTVs() },
-            send: { command, _, package in try await model.bridgeSend(command, package: package) })
+            send: { command, _, package in try await model.bridgeSend(command, package: package) },
+            art: { package in await model.bridgeArt(package) })
         super.init()
         guard WCSession.isSupported() else { return }
         WCSession.default.delegate = self

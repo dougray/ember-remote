@@ -23,11 +23,14 @@ struct SettingsView: View {
                         Task { await model.refresh() }
                     }
                 } else {
-                    Button("Use Ember Relay") { pairing = true }
+                    Text("To use an Ember Relay, set it up on your iPhone: Ember Remote › More › Apple Watch.")
+                        .font(.footnote)
+                    Button("Enter code on watch") { pairing = true }
                 }
             }
         }
         .navigationTitle("Settings")
+        .onAppear { usingRelay = WatchCredentials.load() != nil }
         .sheet(isPresented: $pairing, onDismiss: { usingRelay = WatchCredentials.load() != nil }) {
             PairView(onPaired: { pairing = false })
         }

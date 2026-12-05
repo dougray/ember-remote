@@ -41,10 +41,28 @@ struct LauncherView: View {
             }
             .padding(24)
         }
+        #if os(iOS)
+        // In the page, not the navigation bar: iOS draws a grey glass circle behind bar buttons.
+        .overlay(alignment: .topTrailing) {
+            Button { Task { await model.refreshApps() } } label: {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Color.black)
+                    .frame(width: 36, height: 36)
+                    .background(Theme.ember, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Refresh")
+            .padding(.top, 14)
+            .padding(.trailing, 20)
+        }
+        #endif
         .foregroundStyle(Theme.ash)
         .background(Theme.soot)
         .toolbar {
+            #if os(macOS)
             Button { Task { await model.refreshApps() } } label: { Label("Refresh", systemImage: "arrow.clockwise") }
+            #endif
         }
         .onAppear { pins = model.settings.pinnedApps }
         .task { if model.apps.isEmpty && model.appsState != .loading { await model.refreshApps() } }
@@ -94,35 +112,55 @@ struct AppTile: View {
     let opening: Bool
 
     var body: some View {
+        #if os(iOS)
+        // Like the watch: a solid red tile, the app's picture in a black
+        // window, its name in black underneath.
+        VStack(spacing: 6) {
+            picture
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+            Text(label)
+                .font(.callout.weight(.semibold))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .foregroundStyle(Color.black)
+        }
+        .padding(6)
+        .background(Theme.ember, in: RoundedRectangle(cornerRadius: 12))
+        #else
         VStack(spacing: 8) {
-            ZStack {
-                Rectangle().fill(Color.black)
-                if let image {
-                    Image(decorative: image, scale: 1)
-                        .resizable()
-                        .interpolation(.high)
-                        .aspectRatio(contentMode: isBanner ? .fill : .fit)
-                        .padding(isBanner ? 0 : 14)
-                } else {
-                    Text(String(label.prefix(1)).uppercased())
-                        .font(.system(size: 34, weight: .heavy, design: .rounded))
-                        .foregroundStyle(Theme.ember)
-                }
-                if opening { Color.black.opacity(0.6); ProgressView().controlSize(.small) }
-            }
-            .aspectRatio(16 / 9, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.ember.opacity(0.35)))
-            .overlay(alignment: .topTrailing) {
-                if pinned {
-                    Image(systemName: "pin.fill").font(.caption).foregroundStyle(Theme.core).padding(6)
-                }
-            }
+            picture
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.ember.opacity(0.35)))
             Text(label)
                 .font(.callout)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .foregroundStyle(Theme.ash)
+        }
+        #endif
+    }
+
+    private var picture: some View {
+        ZStack {
+            Rectangle().fill(Color.black)
+            if let image {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: isBanner ? .fill : .fit)
+                    .padding(isBanner ? 0 : 14)
+            } else {
+                Text(String(label.prefix(1)).uppercased())
+                    .font(.system(size: 34, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Theme.ember)
+            }
+            if opening { Color.black.opacity(0.6); ProgressView().controlSize(.small) }
+        }
+        .aspectRatio(16 / 9, contentMode: .fit)
+        .overlay(alignment: .topTrailing) {
+            if pinned {
+                Image(systemName: "pin.fill").font(.caption).foregroundStyle(Theme.core).padding(6)
+            }
         }
     }
 }

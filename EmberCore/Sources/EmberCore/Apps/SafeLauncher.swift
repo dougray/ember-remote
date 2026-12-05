@@ -26,6 +26,11 @@ public struct SafeLauncher: Sendable {
     }
 
     public func launch(_ package: String) async throws -> LaunchOutcome {
+        // Fire TV's settings package has no launcher screen: open Settings directly.
+        if package == AppCatalog.settingsPackage {
+            try await RemoteController(client: client, address: address).openSettings()
+            return .inFront
+        }
         guard let component = try await catalog.launchComponent(for: package) else { return .notLaunchable }
         _ = try await client.shell(address, "am start -n \(component)")
         let deadline = Date().addingTimeInterval(settleTimeout)

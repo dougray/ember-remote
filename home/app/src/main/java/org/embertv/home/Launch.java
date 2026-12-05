@@ -30,8 +30,13 @@ final class Launch {
         return start(c, new Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(inputId)));
     }
 
+    /** Fire TV's main Settings screen, opened directly: the generic settings
+     *  request goes through Amazon's home screen, which Ember Home would take
+     *  over again. Other devices get the generic request. */
     static boolean settings(Context c) {
-        return start(c, new Intent(android.provider.Settings.ACTION_SETTINGS));
+        Intent direct = new Intent(Intent.ACTION_MAIN).setClassName("com.amazon.tv.launcher",
+                "com.amazon.tv.launcher.ui.MainSettingsActivity");
+        return start(c, direct) || start(c, new Intent(android.provider.Settings.ACTION_SETTINGS));
     }
 
     /** Amazon's own home screen, where the profile picture opens "Who's watching?". */

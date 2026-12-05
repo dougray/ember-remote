@@ -30,6 +30,8 @@ struct RemoteView: View {
             HStack {
                 Button("Sleep") { model.press(.sleep) }
                 Button("Wake") { model.press(.wake) }
+                Button("TV settings") { Task { await model.openTVSettings() } }
+                    .help("Opens the TV's Settings screen.")
                 Spacer()
                 Button("Force stop app") { Task { await model.forceStop() } }
                     .help("Force-stops the app in front. Never stops the home screen.")

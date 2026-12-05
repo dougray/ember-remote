@@ -52,6 +52,29 @@ public class TvLinkTest {
         }
     }
 
+    /** The keep-alive replaces a connection that went stale (TV slept), so the next press doesn't pay for it. */
+    @Test public void keepAliveReplacesAStaleConnection() throws Exception {
+        try (FakeAdbd d = tvLike(); TvLink l = link(d)) {
+            l.send(Command.UP, null);
+            d.dropAll();                    // the TV slept: the open connection is dead
+            l.keepAlive();
+            assertEquals(2, d.sessions.get());
+            assertTrue(l.reachable());
+            l.send(Command.DOWN, null);     // goes straight out on the fresh connection
+            assertEquals(2, d.sessions.get());
+        }
+    }
+
+    @Test public void keepAliveMarksAnUnreachableTV() throws Exception {
+        try (FakeAdbd d = tvLike(); TvLink l = link(d)) {
+            l.send(Command.UP, null);
+            d.dropAll();
+            d.close();                       // and nothing is listening any more
+            l.keepAlive();
+            assertFalse(l.reachable());
+        }
+    }
+
     @Test public void tvOffIsUnreachableThenRecovers() throws Exception {
         try (FakeAdbd d = tvLike(); TvLink l = link(d)) {
             d.refuseNext.set(1);
@@ -112,10 +135,20 @@ public class TvLinkTest {
         }
     }
 
-    @Test public void powerUsesKeyevent26() throws Exception {
+    /** Sleep when the TV is awake, Wake otherwise: the toggle didn't reliably turn the TV back on. */
+    @Test public void powerSleepsAnAwakeTV() throws Exception {
         try (FakeAdbd d = tvLike(); TvLink l = link(d)) {
+            d.shell.put("shell:dumpsys power | grep -m1 mWakefulness", "  mWakefulness=Awake\n");
             l.send(Command.POWER, null);
-            assertEquals("shell:input keyevent 26", d.lastShell);
+            assertEquals("shell:input keyevent 223", d.lastShell);
+        }
+    }
+
+    @Test public void powerWakesASleepingTV() throws Exception {
+        try (FakeAdbd d = tvLike(); TvLink l = link(d)) {
+            d.shell.put("shell:dumpsys power | grep -m1 mWakefulness", "  mWakefulness=Asleep\n");
+            l.send(Command.POWER, null);
+            assertEquals("shell:input keyevent 224", d.lastShell);
         }
     }
 

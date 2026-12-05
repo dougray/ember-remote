@@ -4,6 +4,12 @@ import Foundation
 public protocol RelayCalls: Sendable {
     func tvs() async throws -> [RelayTV]
     func send(_ command: RelayCommand, tv: String, package: String?) async throws
+    /// An app's tile picture, when this path has one (the iPhone does; a relay doesn't).
+    func art(package: String) async -> Data?
+}
+
+public extension RelayCalls {
+    func art(package: String) async -> Data? { nil }
 }
 
 /// A paired watch talking to Ember Relay, trusting only the relay's own certificate.

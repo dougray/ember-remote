@@ -37,6 +37,15 @@ public final class FakeAdbd implements AutoCloseable {
     /** Close the connection after this many stream writes in total (-1: never). */
     public volatile int dropAfterWrites = -1;
     public final AtomicInteger sessions = new AtomicInteger();
+    private final List<Socket> live = new CopyOnWriteArrayList<>();
+
+    /** Closes every open connection, as a TV going to sleep would. */
+    public void dropAll() {
+        for (Socket s : live) {
+            try { s.close(); } catch (Exception ignored) { }
+        }
+        live.clear();
+    }
     /** Hold the next stream write's OKAY this long (a TV that's slow to answer). */
     public volatile long slowNextOkayMs;
 
@@ -63,6 +72,7 @@ public final class FakeAdbd implements AutoCloseable {
                     continue;
                 }
                 sessions.incrementAndGet();
+                live.add(s);
                 Thread t = new Thread(() -> serve(s), "FakeAdbd-session");
                 t.setDaemon(true);
                 t.start();

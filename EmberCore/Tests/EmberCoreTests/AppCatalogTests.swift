@@ -18,6 +18,25 @@ import Testing
         #expect(apps.map(\.label) == ["org.example.game", "Plex", "Prime Video"])
     }
 
+    /// Settings is the remote's gear button, not an app tile.
+    @Test func leavesOutTVSettings() async throws {
+        let fake = FakeADBRunner()
+        fake.always(shell("pm list packages -3"), "package:com.plexapp.android\n")
+        fake.always(shell("pm list packages"), "package:com.plexapp.android\npackage:com.amazon.tv.settings.v2\n")
+        let apps = try await AppCatalog(client: ADBClient(runner: fake), address: tv).installedApps()
+        #expect(apps.map(\.id) == ["com.plexapp.android"])
+    }
+
+    /// Ember's own helpers on the TV aren't apps to open or put on the home screen.
+    @Test func leavesOutEmbersOwnApps() async throws {
+        let fake = FakeADBRunner()
+        let listing = "package:com.plexapp.android\npackage:org.embertv.home\npackage:org.embertv.link\npackage:org.embertv.receiver\n"
+        fake.always(shell("pm list packages -3"), listing)
+        fake.always(shell("pm list packages"), listing)
+        let apps = try await AppCatalog(client: ADBClient(runner: fake), address: tv).installedApps()
+        #expect(apps.map(\.id) == ["com.plexapp.android"])
+    }
+
     @Test func hidesResourceOverlays() async throws {
         let fake = FakeADBRunner()
         let listing = "package:com.plexapp.android\npackage:com.amazon.tv.legal.notices.overlay.localisation.common\n"

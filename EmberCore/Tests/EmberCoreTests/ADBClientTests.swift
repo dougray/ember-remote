@@ -172,4 +172,18 @@ import Testing
         fake.always(["-s", "192.0.2.10:5555", "shell", "getprop ro.product.model"], "Fire TV Edition\r\n")
         #expect(try await ADBClient(runner: fake).deviceModel(tv) == "Fire TV Edition")
     }
+
+    /// The name the owner gave the TV (Settings › My Fire TV › About), not its model code.
+    @Test func deviceNameIsTheTVsOwnName() async throws {
+        let fake = FakeADBRunner()
+        fake.always(["-s", "192.0.2.10:5555", "shell", "settings get global device_name"], "Den TV\n")
+        #expect(try await ADBClient(runner: fake).deviceName(tv) == "Den TV")
+    }
+
+    @Test func deviceNameFallsBackToModel() async throws {
+        let fake = FakeADBRunner()
+        fake.always(["-s", "192.0.2.10:5555", "shell", "settings get global device_name"], "null\n")
+        fake.always(["-s", "192.0.2.10:5555", "shell", "getprop ro.product.model"], "AFTEXAMPLE\n")
+        #expect(try await ADBClient(runner: fake).deviceName(tv) == "AFTEXAMPLE")
+    }
 }

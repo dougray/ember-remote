@@ -27,6 +27,10 @@ struct MoreTab: View {
                 NavigationLink("Add a TV") { ScrollView { SetupView().padding() }.emberScreen() }
             }
             .listRowBackground(Theme.sootRaised)
+            Section("Apple Watch") {
+                NavigationLink("Ember Relay (optional)") { WatchRelayView() }
+            }
+            .listRowBackground(Theme.sootRaised)
             Section("Install an app") {
                 Button { importing = true } label: {
                     HStack {

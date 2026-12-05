@@ -178,6 +178,13 @@ public actor ADBClient {
         return Data(r.stdout[sig.lowerBound...])
     }
 
+    /// The name the owner gave the TV (Settings › My Fire TV › About), or its
+    /// model code when it has none.
+    public func deviceName(_ a: DeviceAddress) async throws -> String {
+        let name = try await shell(a, "settings get global device_name").trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty || name == "null" ? try await deviceModel(a) : name
+    }
+
     public func deviceModel(_ a: DeviceAddress) async throws -> String {
         try await shell(a, "getprop ro.product.model").trimmingCharacters(in: .whitespacesAndNewlines)
     }
