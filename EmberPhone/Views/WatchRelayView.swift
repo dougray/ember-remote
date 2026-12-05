@@ -32,8 +32,9 @@ struct WatchRelayView: View {
             .listRowBackground(Theme.sootRaised)
             Section {
                 Button("Stop using Ember Relay on the watch", role: .destructive) {
-                    send(WatchSetup.stopUsingRelay())
-                    message = "The watch goes back to working through this iPhone."
+                    if send(WatchSetup.stopUsingRelay()) {
+                        message = "The watch goes back to working through this iPhone."
+                    }
                 }
             }
             .listRowBackground(Theme.sootRaised)
@@ -50,20 +51,29 @@ struct WatchRelayView: View {
         do {
             let (credentials, _) = try await RelayClient.pair(host: WatchSetup.normalizedHost(host),
                                                               code: code.filter(\.isNumber))
-            send(WatchSetup.useRelay(credentials))
             code = ""
-            message = "Paired. Sent to your watch; open Ember Remote there."
+            if send(WatchSetup.useRelay(credentials)) {
+                message = "Paired. Sent to your watch; open Ember Remote there."
+            }
         } catch {
             message = (error as? RelayError)?.message ?? "Couldn't pair."
         }
     }
 
-    /// Queued and delivered to the watch even if its app isn't open.
-    private func send(_ setup: [String: Any]) {
-        guard WCSession.isSupported(), WCSession.default.activationState == .activated else {
+    /// Queued and delivered to the watch even if its app isn't open. False
+    /// (with the reason shown) when there's no watch with Ember Remote to send to.
+    @discardableResult
+    private func send(_ setup: [String: Any]) -> Bool {
+        let session = WCSession.default
+        guard WCSession.isSupported(), session.activationState == .activated, session.isPaired else {
             message = "This iPhone isn't connected to an Apple Watch."
-            return
+            return false
         }
-        WCSession.default.transferUserInfo(setup)
+        guard session.isWatchAppInstalled else {
+            message = "Install Ember Remote on your watch first (Watch app › Available Apps)."
+            return false
+        }
+        session.transferUserInfo(setup)
+        return true
     }
 }

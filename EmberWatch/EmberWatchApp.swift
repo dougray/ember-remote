@@ -6,8 +6,14 @@ struct EmberWatchApp: App {
     /// How this watch reaches its iPhone. One for the app's life.
     static let phone = WCTransport()
 
-    @StateObject private var model = WatchModel(
-        calls: calls(for: WatchMode.resolve(credentials: WatchCredentials.load()), phone: EmberWatchApp.phone))
+    @StateObject private var model = WatchModel(calls: EmberWatchApp.startingCalls())
+
+    private static func startingCalls() -> RelayCalls {
+        #if DEBUG
+        if DemoCalls.isOn { return DemoCalls() }
+        #endif
+        return calls(for: WatchMode.resolve(credentials: WatchCredentials.load()), phone: EmberWatchApp.phone)
+    }
 
     var body: some Scene {
         WindowGroup {
