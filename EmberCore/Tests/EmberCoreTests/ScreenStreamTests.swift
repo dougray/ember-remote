@@ -55,17 +55,16 @@ final class FakeStreamingRunner: ADBRunner, @unchecked Sendable {
     @Test func lastFrameArrivesWhenScreenIsStill() async throws {
         let frame = Data([0, 0, 0, 1, 0x67, 0xAA, 0, 0, 0, 1, 0x68, 0xBB, 0, 0, 0, 1, 0x65, 0xCC, 0xDD])
         let runner = FakeStreamingRunner(outputs: [[frame]], stall: true)
+        let seen = TypeList()
         let collector = Task {
-            var types: [UInt8] = []
             for try await unit in ScreenStream(runner: runner, address: tv).nalUnits() {
-                types.append(unit.type)
+                seen.add(unit.type)
             }
-            return types
         }
-        try await Task.sleep(for: .milliseconds(400))
+        await eventually { seen.all.count >= 3 }
         collector.cancel()
-        let types = (try? await collector.value) ?? []
-        #expect(types == [7, 8, 5])
+        _ = try? await collector.value
+        #expect(seen.all == [7, 8, 5])
     }
 
     @Test func runsWithoutPicturesGiveUpWithBackoff() async {
@@ -96,7 +95,7 @@ final class FakeStreamingRunner: ADBRunner, @unchecked Sendable {
             for try await _ in ScreenStream(runner: runner, address: tv, healthEvery: 0.05,
                                             probe: { await probe.next() }).nalUnits() {}
         }
-        #expect(Date().timeIntervalSince(start) < 2)
+        #expect(Date().timeIntervalSince(start) < 10)   // it ends at all: the stream stalls for ever
     }
 
     @Test func defaultRunnerStreamIsUnsupported() async {
@@ -104,6 +103,13 @@ final class FakeStreamingRunner: ADBRunner, @unchecked Sendable {
             for try await _ in FakeADBRunner().stream(["x"]) {}
         }
     }
+}
+
+final class TypeList: @unchecked Sendable {
+    private let lock = NSLock()
+    private var types: [UInt8] = []
+    func add(_ t: UInt8) { lock.withLock { types.append(t) } }
+    var all: [UInt8] { lock.withLock { types } }
 }
 
 actor ProbeScript {

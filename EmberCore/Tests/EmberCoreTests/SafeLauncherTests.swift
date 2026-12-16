@@ -7,7 +7,7 @@ import Testing
     let component = "com.plexapp.android/com.plexapp.plex.activities.SplashActivity"
     func shell(_ c: String) -> [String] { ["-s", "192.0.2.10:5555", "shell", c] }
 
-    func setup() -> (FakeADBRunner, SafeLauncher) {
+    func setup(settle: Double = 0.05) -> (FakeADBRunner, SafeLauncher) {
         let fake = FakeADBRunner()
         fake.always(shell("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER \(plex)"),
                     "priority=0\n\(component)\n")
@@ -15,12 +15,12 @@ import Testing
         let client = ADBClient(runner: fake)
         let launcher = SafeLauncher(client: client, address: tv,
                                     catalog: AppCatalog(client: client, address: tv),
-                                    settleTimeout: 0.05, pollEvery: 0.005)
+                                    settleTimeout: settle, pollEvery: 0.005)
         return (fake, launcher)
     }
 
     @Test func inFrontWhenAppComesUp() async throws {
-        let (fake, launcher) = setup()
+        let (fake, launcher) = setup(settle: 10)   // returns as soon as the app is in front
         fake.queue(shell(ForegroundApp.command), [Fixture.text("dumpsys-pin.txt"), Fixture.text("dumpsys-plex.txt")])
         #expect(try await launcher.launch(plex) == .inFront)
         #expect(fake.calls.allSatisfy { !$0.joined(separator: " ").contains("input ") })

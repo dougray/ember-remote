@@ -1,5 +1,7 @@
 subprojects {
     repositories { mavenCentral() }
+    // gradle.lockfile per module, so the dependency scan has exact versions to check.
+    dependencyLocking { lockAllConfigurations() }
     plugins.withType(JavaPlugin).configureEach {
         java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }
     }

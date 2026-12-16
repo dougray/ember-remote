@@ -10,7 +10,7 @@ over your own Wi-Fi; nothing goes through anyone's servers.
   presses keys, so a parental-controls PIN stays in charge); type to the
   TV; a live view of the TV's screen with screenshots and recordings; and
   **Ember Home**, an ad-free home screen for the TV that you set up from
-  the phone.
+  the phone ([setup and watch guide](home/README.md)).
 - **Apple Watch** (comes with the iPhone app): play/pause, volume on the
   Digital Crown, arrows, Back, Home, power and your pinned apps. It works
   through your iPhone; no setup.
@@ -26,8 +26,8 @@ trademark of Amazon.com, Inc.
 
 ## App Store
 
-The iPhone and Apple Watch app will be listed as **Ember Remote**. Until
-then, build it from source (below).
+Get [**Ember Remote** on the App Store](https://apps.apple.com/app/id6843251803)
+for iPhone and Apple Watch. It's free.
 
 ## Set up your TV
 

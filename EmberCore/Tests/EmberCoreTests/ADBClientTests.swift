@@ -74,7 +74,7 @@ import Testing
         let fake = FakeADBRunner()
         fake.always(devices, Fixture.text("adb-devices-unauthorized.txt"))
         let t = Task { await ADBClient(runner: fake).waitForAuthorization(tv, pollEvery: 0.01) }
-        try? await Task.sleep(for: .milliseconds(150))
+        await eventually { fake.calls(matching: devices).count > 5 }
         t.cancel()
         _ = await t.value
         #expect(fake.calls(matching: devices).count > 5)
