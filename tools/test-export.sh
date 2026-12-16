@@ -2,7 +2,7 @@
 # Tests tools/export-public.sh in throwaway clones; never touches this repo.
 #   sh tools/test-export.sh
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 SRC=$(pwd)
 DENY="$SRC/private/denylist.txt"
 [ -f "$DENY" ] || { echo "test-export: needs private/denylist.txt here"; exit 1; }
@@ -18,8 +18,9 @@ fresh() {
   git clone -q "$SRC" "$d"
   mkdir -p "$d/tools" "$d/private"
   cp "$SRC/tools/export-public.sh" "$d/tools/export-public.sh"
+  [ ! -f "$SRC/tools/check-identifiers.sh" ] || cp "$SRC/tools/check-identifiers.sh" "$d/tools/"
   cp "$DENY" "$d/private/denylist.txt"
-  (cd "$d" && git -c core.hooksPath=/dev/null add tools/export-public.sh && \
+  (cd "$d" && git -c core.hooksPath=/dev/null add tools && \
      git -c core.hooksPath=/dev/null -c user.name=t -c user.email=t@example.com commit -q -m script --allow-empty)
   echo "$d"
 }
@@ -56,6 +57,11 @@ if run "$d" clean && [ -d "$SCRATCH/out-clean/.git" ] && [ ! -e "$SCRATCH/out-cl
 else
   bad "export copies no private"
 fi
+
+# Lab CI workflows name the home lab's runners: they stay private.
+d=$(fresh labci); mkdir -p "$d/.forgejo/workflows"; echo "name: lab" > "$d/.forgejo/workflows/x.yml"
+(cd "$d" && git -c core.hooksPath=/dev/null add .forgejo && git -c core.hooksPath=/dev/null -c user.name=t -c user.email=t@example.com commit -q -m lab)
+if run "$d" labci && [ ! -e "$SCRATCH/out-labci/.forgejo" ]; then ok "export copies no lab CI"; else bad "export copies no lab CI"; fi
 
 echo "$pass passed, $fail failed"
 [ $fail -eq 0 ]

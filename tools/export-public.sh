@@ -39,16 +39,13 @@ DENYLIST_OUT=$(.githooks/check-denylist.sh tree 2>&1) || { echo "$DENYLIST_OUT" 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 git archive HEAD | tar -x -C "$TMP"
-rm -rf "$TMP/private" "$TMP/.superpowers" "$TMP/relay/data"
+rm -rf "$TMP/private" "$TMP/.superpowers" "$TMP/.forgejo" "$TMP/relay/data"
 
 gitleaks dir --no-banner --redact --config .gitleaks.toml "$TMP" >/dev/null 2>&1 || die "gitleaks found something"
 
-# Home-network addresses and tailnet names. 100.64.0.x is the tests' generic
-# example address, so it's allowed. (The Apple team ID, names and devices are
-# in private/denylist.txt, checked above, so they never appear in this file.)
-HITS=$(grep -rlE '192\.168\.|100\.(6[5-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.|\.ts\.net' "$TMP" \
-       | sed "s|^$TMP/||" | grep -v '^\.gitleaks\.toml$' || true)
-[ -z "$HITS" ] || { echo "$HITS" >&2; die "home-network identifiers found in the files above"; }
+# Home-network addresses and tailnet names. (The Apple team ID, names and
+# devices are in private/denylist.txt, checked above.)
+sh "$SRC/tools/check-identifiers.sh" "$TMP" || die "fix the files above before exporting"
 
 mkdir -p "$DEST"
 cd "$DEST"

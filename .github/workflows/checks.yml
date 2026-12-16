@@ -1,0 +1,110 @@
+# Checks for the public repo: every pull request and every push to main.
+# No third-party tools or actions: GitHub's own features and scripts in tools/.
+# Secrets are covered by GitHub secret scanning with push protection, which is
+# a repository setting, not a job here.
+# Jobs are skipped in private copies, which have their own CI.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repo:
+    name: Identifiers, scripts and wrappers
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Home-network addresses and tailnet names
+        run: sh tools/check-identifiers.sh .
+      - name: Shell scripts (shellcheck)
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck -S warning
+      - name: Gradle wrapper jars are the expected ones
+        run: sha256sum -c tools/gradle-wrapper.sha256
+
+  dependencies:
+    name: Vulnerable dependencies (GitHub Advisory Database)
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the pinned libraries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh tools/check-advisories.sh relay/*/gradle.lockfile
+
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [java-kotlin, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          category: /language:${{ matrix.language }}
+
+  android:
+    name: TV apps and relay (${{ matrix.project }})
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: home, tasks: testDebugUnitTest assembleDebug }
+          - { project: link, tasks: testDebugUnitTest assembleDebug }
+          - { project: receiver, tasks: testDebugUnitTest assembleDebug }
+          - { project: relay, tasks: build }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Test and build
+        working-directory: ${{ matrix.project }}
+        run: ./gradlew --no-daemon ${{ matrix.tasks }}
+
+  apple:
+    name: Swift core tests
+    if: github.event.repository.private == false
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The apps themselves aren't built here: that needs XcodeGen, a
+      # third-party tool. They are built on the maintainer's Mac.
+      - name: Core library tests
+        run: |
+          swift test --package-path EmberCore
+          swift test --package-path RelayKit
