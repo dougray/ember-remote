@@ -20,7 +20,8 @@ actor PressRecorder {
         let q = KeyPressQueue { k in try await rec.press(k, delay: 0.05) }
         q.submit(.down)
         for _ in 0..<30 { q.submit(.down, isRepeat: true) }  // key-repeat burst while the first press is in flight
-        try await Task.sleep(for: .milliseconds(400))
+        await eventually { await !rec.pressed.isEmpty }
+        try await Task.sleep(for: .milliseconds(400))   // time for any extra presses to show
         let n = await rec.pressed.count
         #expect(n <= 2)
         #expect(n >= 1)
@@ -32,7 +33,7 @@ actor PressRecorder {
         let q = KeyPressQueue { k in try await rec.press(k, delay: 0.03) }
         let taps: [RemoteKey] = [.down, .down, .right, .select, .up, .left, .select]
         for k in taps { q.submit(k) }
-        try await Task.sleep(for: .milliseconds(500))
+        await eventually { await rec.pressed.count >= taps.count }
         #expect(await rec.pressed == taps)
     }
 
@@ -42,7 +43,7 @@ actor PressRecorder {
         q.submit(.right)
         for _ in 0..<10 { q.submit(.right, isRepeat: true) }
         q.submit(.select)
-        try await Task.sleep(for: .milliseconds(400))
+        await eventually { await rec.pressed.last == .select }
         let pressed = await rec.pressed
         #expect(pressed.first == .right)
         #expect(pressed.last == .select)
@@ -63,7 +64,8 @@ actor PressRecorder {
         let errors = ErrorBox()
         let q = KeyPressQueue(onError: { e in errors.add(e) }) { k in try await rec.press(k, delay: 0.05) }
         q.submit(.down); q.submit(.select)
-        try await Task.sleep(for: .milliseconds(300))
+        await eventually { errors.count > 0 }
+        try await Task.sleep(for: .milliseconds(100))   // time for a dropped press to show
         #expect(await rec.pressed.isEmpty)
         #expect(errors.count == 1)
     }
@@ -75,6 +77,7 @@ actor PressRecorder {
             q.submit(k)
             try await Task.sleep(for: .milliseconds(60))
         }
+        await eventually { await rec.pressed.count >= 3 }
         #expect(await rec.pressed == [.up, .down, .left])
     }
 }

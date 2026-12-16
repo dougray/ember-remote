@@ -41,9 +41,9 @@ import Testing
         let runner = ProcessADBRunner(adbPath: "/bin/sleep")
         let start = Date()
         await #expect(throws: ADBError.timedOut(seconds: 0.3)) {
-            _ = try await runner.run(["5"], timeout: 0.3)
+            _ = try await runner.run(["30"], timeout: 0.3)
         }
-        #expect(Date().timeIntervalSince(start) < 1.5)
+        #expect(Date().timeIntervalSince(start) < 10)   // killed, not waited out
     }
 
     @Test func capturesStdoutAndExitCode() async throws {

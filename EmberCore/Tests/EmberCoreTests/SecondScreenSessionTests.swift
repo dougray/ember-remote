@@ -178,7 +178,7 @@ final class Rig: @unchecked Sendable {
         let s = rig.session()
         await s.start(SessionOptions())
         rig.sender.onEvent?(.lost("timeout"))
-        try? await Task.sleep(for: .milliseconds(100))
+        await eventually { s.state == .ended(SessionCopy.lost) && rig.calls.all.contains("capture.stop") }
         #expect(s.state == .ended(SessionCopy.lost))
         let calls = rig.calls.all
         let d = calls.firstIndex(of: "display.invalidate"), c = calls.firstIndex(of: "capture.stop")
@@ -225,7 +225,7 @@ final class Rig: @unchecked Sendable {
         let s = rig.session()
         await s.start(SessionOptions())
         rig.sender.onEvent?(.keyframeRequested)
-        try? await Task.sleep(for: .milliseconds(100))
+        await eventually { rig.calls.all.contains("encoder.keyframe") }
         #expect(rig.calls.all.contains("encoder.keyframe"))
     }
 
@@ -234,16 +234,16 @@ final class Rig: @unchecked Sendable {
         let s = rig.session()
         await s.start(SessionOptions())
         rig.sender.onEvent?(.rtt(milliseconds: 12))
-        try? await Task.sleep(for: .milliseconds(100))
+        await eventually { s.state == .streaming(rttMs: 12) }
         #expect(s.state == .streaming(rttMs: 12))
     }
 
     @Test func stopDuringOpeningPreventsStreaming() async {
         let rig = Rig(); rig.discovered = [nil, DiscoveredReceiver(name: "tv.example", host: "192.0.2.40", port: 47800)]
         let s = rig.session()
-        rig.receiver.openDelay = 0.2
+        rig.receiver.openDelay = 1
         let starting = Task { await s.start(SessionOptions()) }
-        try? await Task.sleep(for: .milliseconds(50))
+        await eventually { rig.calls.all.contains("receiver.open") }
         await s.stop()
         await starting.value
         #expect(s.state == .ended(SessionCopy.stopped))
@@ -251,13 +251,13 @@ final class Rig: @unchecked Sendable {
     }
 
     @Test func lostDuringCaptureStartStopsCaptureAndNeverStartsAudio() async {
-        let rig = Rig(); rig.captureDelay = 0.2
+        let rig = Rig(); rig.captureDelay = 1
         let s = rig.session()
         let starting = Task { await s.start(SessionOptions()) }
-        try? await Task.sleep(for: .milliseconds(80))
+        await eventually { rig.calls.all.contains("capture.start") }
         rig.sender.onEvent?(.lost("timeout"))
         await starting.value
-        try? await Task.sleep(for: .milliseconds(100))
+        await eventually { rig.calls.all.contains("capture.stop") }
         #expect(s.state == .ended(SessionCopy.lost))
         let calls = rig.calls.all
         #expect(calls.contains("capture.stop"))
@@ -267,8 +267,8 @@ final class Rig: @unchecked Sendable {
     @Test func stopDuringDisplayChoiceIsNotOverwritten() async {
         let rig = Rig(); rig.arrangement = .waitingForChoice
         let s = rig.session()
-        let starting = Task { await s.start(SessionOptions(), choiceTimeout: 0.3) }
-        try? await Task.sleep(for: .milliseconds(50))
+        let starting = Task { await s.start(SessionOptions(), choiceTimeout: 1) }
+        await eventually { rig.states.contains(.waitingForDisplayChoice) }
         await s.stop()
         await starting.value
         #expect(s.state == .ended(SessionCopy.stopped))
