@@ -90,6 +90,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          # Reuse downloads between runs: the download servers rate-limit and
+          # refuse GitHub's runners now and then.
+          cache: gradle
+          cache-dependency-path: |
+            ${{ matrix.project }}/**/*.gradle*
+            ${{ matrix.project }}/**/gradle-wrapper.properties
+            ${{ matrix.project }}/**/gradle.lockfile
       - name: Test and build
         working-directory: ${{ matrix.project }}
         run: ./gradlew --no-daemon ${{ matrix.tasks }}
